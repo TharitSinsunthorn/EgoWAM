@@ -293,7 +293,10 @@ class ModelWrapper(LightningModule):
                 out_dir,
                 f"validation_video_{self.val_counter[key]}.mp4",
             )
-            tvio.write_video(path, frames, fps=30, video_codec="h264")
+            # Only rank 0 writes: under DDP every rank used the same path and the
+            # concurrent writes corrupted the file.
+            if self.trainer.is_global_zero:
+                tvio.write_video(path, frames, fps=30, video_codec="h264")
 
             # Optionally log only the latest video per embodiment/stream to WandB.
             if (
